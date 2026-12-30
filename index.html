@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uji Scan SIDIK</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#eef2f9;color:#0f2341;font-size:18px}
+header{background:#0f2a57;color:#fff;text-align:center;padding:14px;border-bottom:3px solid #c9a24b}
+main{max-width:460px;margin:0 auto;padding:12px}
+#kamera{background:#000;border-radius:12px;overflow:hidden}
+button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:10px;background:#2457b8;color:#fff;font:inherit;font-weight:700}
+button.lain{background:#fff;color:#1f3f7a;border:1px solid #c5cfdf}
+#pesan{margin-top:10px;padding:10px;border-radius:10px;background:#fff;text-align:center;font-weight:700}
+#pesan.ok{background:#16794a;color:#fff}#pesan.galat{background:#b3362f;color:#fff}
+#total{margin:14px 0 6px;font-weight:800}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;gap:10px;background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:6px}
+li span{overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header><b>UJI SCAN SIDIK</b><br><small>Halaman percobaan, data tidak disimpan</small></header>
+<main>
+<div id="kamera"></div>
+<button id="mulai">Mulai kamera</button>
+<div id="pesan" role="status">Tekan "Mulai kamera", lalu arahkan ke stiker QR.</div>
+<div id="total"></div>
+<ul id="daftar"></ul>
+<button id="ulang" class="lain">Kosongkan hitungan</button>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const NAMA={'PIM-001':'Meja','PIM-002':'Kursi Putar','PIM-004':'Laptop','PIM-005':'Printer','PIM-006':'Kursi Tamu','PIM-008':'TV'};
+const jumlah=new Map(),terakhir=new Map();
+let pemindai,suara,awal=0;
+
+function pesan(teks,jenis=''){$('#pesan').textContent=teks;$('#pesan').className=jenis}
+function bunyi(){
+  navigator.vibrate?.(80);
+  if(!suara)return;
+  const o=suara.createOscillator(),g=suara.createGain();
+  o.frequency.value=1200;g.gain.value=.15;o.connect(g);g.connect(suara.destination);o.start();o.stop(suara.currentTime+.09);
+}
+function tampil(){
+  let n=0;
+  $('#daftar').replaceChildren(...[...jumlah].reverse().map(([k,j])=>{
+    n+=j;
+    const li=document.createElement('li'),a=document.createElement('span'),b=document.createElement('b');
+    a.textContent=NAMA[k]?`${NAMA[k]} (${k})`:k;b.textContent='× '+j;li.append(a,b);return li;
+  }));
+  const detik=awal?Math.round((Date.now()-awal)/1000):0;
+  $('#total').textContent=n?`Total ${n} barang, ${jumlah.size} jenis, ${detik} detik`:'';
+}
+/* Stiker yang masih tersorot tidak dihitung lagi; dihitung ulang setelah 1,5 detik tidak terlihat */
+function terbaca(kode){
+  const kini=Date.now(),baru=kini-(terakhir.get(kode)||0)>1500;
+  terakhir.set(kode,kini);
+  if(!baru)return;
+  awal=awal||kini;
+  const j=(jumlah.get(kode)||0)+1;
+  jumlah.delete(kode);jumlah.set(kode,j);
+  bunyi();pesan(`✓ ${NAMA[kode]||kode} (${j})`,'ok');tampil();
+}
+$('#mulai').onclick=async()=>{
+  $('#mulai').disabled=true;pesan('Membuka kamera…');
+  try{
+    suara=new(window.AudioContext||window.webkitAudioContext)();
+    pemindai=new Html5Qrcode('kamera');
+    await pemindai.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>{const s=Math.floor(Math.min(w,h)*.7);return{width:s,height:s}}},terbaca);
+    $('#mulai').hidden=true;pesan('Arahkan kamera ke stiker QR.');
+  }catch(e){
+    $('#mulai').disabled=false;
+    pesan('Kamera tidak bisa dibuka. Izinkan akses kamera dan pastikan alamatnya https. ('+(e.message||e)+')','galat');
+  }
+};
+$('#ulang').onclick=()=>{jumlah.clear();terakhir.clear();awal=0;tampil();pesan('Hitungan dikosongkan.')};
+</script>
+</body>
+</html>

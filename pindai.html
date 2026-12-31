@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIDIK Serah Terima</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<style>
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font-family:system-ui,sans-serif;background:#eef2f9;color:#0f2341;font-size:17px}
+header{background:#0f2a57;color:#fff;text-align:center;padding:12px;border-bottom:3px solid #c9a24b}
+header b{letter-spacing:.2em;font-size:1.3rem}
+main{max-width:480px;margin:0 auto;padding:12px}
+label{display:block;margin-top:10px;font-weight:700}
+input{width:100%;padding:11px;margin-top:4px;border:1.5px solid #c5cfdf;border-radius:10px;font:inherit}
+button{width:100%;padding:12px;margin-top:10px;border:0;border-radius:10px;background:#2457b8;color:#fff;font:inherit;font-weight:700}
+button.lain{background:#fff;color:#1f3f7a;border:1.5px solid #c5cfdf}
+button.simpan{background:#16794a}
+button:disabled{opacity:.5}
+.kartu{background:#fff;border-radius:12px;padding:12px;margin-top:10px}
+.kartu code{font-weight:800}.kartu small{display:block;color:#5b6b84}
+#kamera{background:#000;border-radius:12px;overflow:hidden;margin-top:10px}
+#pesan{margin-top:10px;padding:10px;border-radius:10px;background:#fff;text-align:center;font-weight:700}
+#pesan:empty{display:none}
+#pesan.ok{background:#16794a;color:#fff}#pesan.galat{background:#b3362f;color:#fff}#pesan.awas{background:#f4d27a}
+body.kilat{background:#5fd39a}body.kilat #kamera{box-shadow:0 0 0 8px #16794a}
+body.merah{background:#f0a39d}
+.manual{display:flex;gap:8px;align-items:end}.manual input{flex:1;text-transform:uppercase}.manual button{width:auto}
+.chip{display:inline-block;width:auto;margin:6px 6px 0 0;padding:5px 9px;font-size:.85rem;background:#eef2f9;color:#0f2341}
+#total{margin-top:14px;font-weight:800}
+#pesan{position:sticky;top:6px;z-index:5;box-shadow:0 4px 12px #0f234133}
+nav{display:flex;gap:6px;margin:8px 0}nav button{margin:0;background:#fff;color:#1f3f7a;border:1.5px solid #c5cfdf}
+nav button[aria-pressed=true]{background:#2457b8;color:#fff;border-color:#2457b8}
+h2{font-size:1.05rem;margin:18px 0 0}
+select{width:100%;padding:10px;margin-top:4px;border:1.5px solid #c5cfdf;border-radius:10px;font:inherit;background:#fff}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tiga{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#ttd{width:100%;height:auto;aspect-ratio:5/2;background:#fff;border:1.5px dashed #8a94a6;border-radius:10px;touch-action:none;display:block;margin-top:6px}
+.baris{display:grid;grid-template-columns:1fr 150px;gap:8px;align-items:center;margin-top:6px}.baris select{margin:0;padding:6px}
+.baris.ada code{color:#16794a;font-weight:800}
+a.wa{display:inline-block;margin-top:6px;color:#16794a;font-weight:700}
+.telat{color:#b3362f;font-weight:800}
+</style>
+</head>
+<body>
+<header><b>SIDIK</b><br><small>Serah terima barang</small></header>
+<main>
+<div id="pesan" role="status"></div>
+
+<form id="masuk" hidden>
+  <label id="lurl">Alamat aplikasi (cukup sekali, berakhiran /exec)<input id="url" type="url" required></label>
+  <label>PIN admin<input id="pin" type="password" autocomplete="current-password" required></label>
+  <button>Masuk</button>
+  <button type="button" id="ganti" class="lain" hidden>Ganti alamat aplikasi</button>
+</form>
+
+<div id="isi" hidden>
+<nav><button type="button" data-tab="serah">Serah</button><button type="button" data-tab="terima">Terima</button><button type="button" data-tab="bukti">Bukti</button></nav>
+
+<div id="alat" hidden>
+  <div id="kamera"></div>
+  <button type="button" id="mulai">Mulai kamera</button>
+  <button type="button" id="stop" class="lain" hidden>Matikan kamera</button>
+  <form id="ketik" class="manual">
+    <label style="flex:1">Atau ketik kode unit<input id="kode" placeholder="LAB-033-01" autocomplete="off"></label>
+    <button>Tambah</button>
+  </form>
+</div>
+
+<section id="serah" hidden>
+  <form id="f">
+    <h2>1. Data peminjam</h2>
+    <label>Nama peminjam *<input name="peminjam" maxlength="100" required></label>
+    <label>Nomor WhatsApp *<input name="wa" type="tel" maxlength="20" placeholder="081234567890" required></label>
+    <label>Unit / Instansi asal *<input name="jenis" maxlength="100" required></label>
+    <label>Nama program pelatihan *<input name="diklat" maxlength="100" required></label>
+    <label>Lokasi penggunaan *<input name="tempat" maxlength="100" required></label>
+    <div class="dua"><label>Tanggal pinjam *<input name="pinjam" type="date" required></label><label>Rencana kembali *<input name="rencana" type="date" required></label></div>
+  </form>
+  <h2>2. Barang</h2>
+  <div id="tempatAlat1"></div>
+  <details class="kartu"><summary>Tambah barang tanpa stiker</summary>
+    <label>Barang<select id="mbarang"></select></label>
+    <label>Jumlah<input id="mjumlah" type="number" min="1" value="1"></label>
+    <button type="button" id="mtambah" class="lain">Tambahkan</button>
+  </details>
+  <div id="total"></div>
+  <div id="hasil"></div>
+  <h2>3. Tanda tangan peminjam *</h2>
+  <canvas id="ttd" width="500" height="200" aria-label="Kotak tanda tangan"></canvas>
+  <button type="button" id="hapusTtd" class="lain">Ulangi tanda tangan</button>
+  <label>Nama admin yang menyerahkan *<input id="petugas" maxlength="100"></label>
+  <button type="button" id="simpan" class="simpan">Simpan, barang diserahkan</button>
+  <button type="button" id="kosong" class="lain">Kosongkan formulir</button>
+</section>
+
+<section id="terima" hidden>
+  <div id="pilihan">
+    <label>Cari peminjam atau kode<input id="cari" type="search"></label>
+    <div id="daftar"></div>
+  </div>
+  <div id="detail" hidden>
+    <div id="info" class="kartu"></div>
+    <div id="tempatAlat2"></div>
+    <div id="barisTerima"></div>
+    <label>Nama admin yang menerima *<input id="penerima" maxlength="100"></label>
+    <button type="button" id="simpanTerima" class="simpan">Simpan pengembalian</button>
+    <button type="button" id="batalTerima" class="lain">Kembali ke daftar</button>
+  </div>
+</section>
+
+<section id="bukti" hidden><div id="daftarBukti"></div></section>
+<button type="button" id="muat" class="lain">Muat ulang data</button>
+<button type="button" id="keluar" class="lain">Keluar</button>
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const el=(tag,teks,cls)=>{const e=document.createElement(tag);e.textContent=teks||'';if(cls)e.className=cls;return e};
+const ambil=(k,d='')=>{try{return localStorage.getItem(k)??d}catch(x){return d}};
+const taruh=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(x){}};
+const tgl=s=>String(s||'').slice(0,10).split('-').reverse().join('/');
+const hariIni=()=>new Date(Date.now()+7*36e5).toISOString().slice(0,10);
+let token='',data={barang:{},unit:{},terpakai:{},aktif:[],riwayat:[]},tab='serah',draf,pilih=null,pemindai=null,suara=null;
+const terakhir=new Map();
+
+function pesan(teks='',jenis=''){$('#pesan').textContent=teks;$('#pesan').className=jenis}
+function atas(){window.scrollTo(0,0)}
+
+/* Hanya alamat Apps Script yang diterima, supaya PIN tidak terkirim ke tempat lain */
+const alamatSah=u=>/^https:\/\/script\.google\.com\/.+\/exec$/.test(u);
+async function server(aksi,isi={}){
+  const url=ambil('url');
+  if(!alamatSah(url))throw new Error('Alamat aplikasi harus diawali https://script.google.com/ dan diakhiri /exec');
+  let h;
+  try{
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...isi,aksi,token})});
+    h=await r.json();
+  }catch(x){throw new Error('Tidak bisa terhubung. Periksa internet, alamat, dan akses deployment (Siapa saja).')}
+  if(!h.ok){
+    if(/SESI_HABIS/.test(h.galat)){keluar();throw new Error('Sesi habis, masukkan PIN lagi. Isian serah tetap tersimpan.')}
+    throw new Error(h.galat.replace(/^Error: /,''));
+  }
+  return h.data;
+}
+/* Setelah alamat tersimpan, layar masuk cukup meminta PIN */
+function layarMasuk(){
+  const ada=alamatSah(ambil('url'));
+  $('#url').value=ambil('url');$('#lurl').hidden=ada;$('#ganti').hidden=!ada;$('#masuk').hidden=false;
+}
+$('#ganti').onclick=()=>{$('#lurl').hidden=false;$('#ganti').hidden=true;$('#url').focus()};
+function keluar(){token='';try{sessionStorage.removeItem('token')}catch(x){}matikan();layarMasuk();$('#isi').hidden=true}
+async function jalankan(tombol,fn){
+  if(tombol)tombol.disabled=true;
+  try{await fn()}catch(x){pesan(x.message,'galat');atas()}
+  if(tombol)tombol.disabled=false;
+}
+
+/* ---------- Kamera dan suara ---------- */
+function nada(frek,lama){
+  if(!suara)return;
+  const o=suara.createOscillator(),g=suara.createGain();
+  o.frequency.value=frek;g.gain.value=.15;o.connect(g);g.connect(suara.destination);o.start();o.stop(suara.currentTime+lama);
+}
+function tanda(teks,jenis){
+  pesan(teks,jenis);
+  const kelas=jenis==='ok'?'kilat':jenis==='galat'?'merah':'';
+  if(kelas){document.body.classList.add(kelas);setTimeout(()=>document.body.classList.remove(kelas),250)}
+  navigator.vibrate?.(jenis==='ok'?200:[100,80,100]);
+  nada(jenis==='ok'?1200:300,jenis==='ok'?.09:.3);
+}
+/* Stiker yang masih tersorot tidak diproses lagi sampai 1,5 detik tidak terlihat */
+function terbaca(kode){
+  const kini=Date.now(),baru=kini-(terakhir.get(kode)||0)>1500;
+  terakhir.set(kode,kini);
+  if(baru)proses(kode);
+}
+const proses=teks=>{const u=String(teks).trim().toUpperCase();tab==='serah'?tambahUnit(u):tab==='terima'&&pilih&&kembaliUnit(u)};
+async function matikan(){
+  const p=pemindai;pemindai=null;
+  if(p){try{await p.stop();p.clear()}catch(x){}}
+  $('#mulai').hidden=false;$('#mulai').disabled=false;$('#stop').hidden=true;
+}
+$('#mulai').onclick=async()=>{
+  $('#mulai').disabled=true;pesan('Membuka kamera…');
+  try{
+    suara=suara||new(window.AudioContext||window.webkitAudioContext)();
+    pemindai=new Html5Qrcode('kamera');
+    await pemindai.start({facingMode:'environment'},{fps:10,qrbox:(w,h)=>{const s=Math.floor(Math.min(w,h)*.7);return{width:s,height:s}}},terbaca);
+    $('#mulai').hidden=true;$('#stop').hidden=false;pesan('Arahkan kamera ke stiker QR.');
+  }catch(e){
+    pemindai=null;$('#mulai').disabled=false;
+    pesan('Kamera tidak bisa dibuka. Izinkan akses kamera. ('+(e.message||e)+')','galat');
+  }
+};
+$('#stop').onclick=()=>{matikan();pesan()};
+$('#ketik').onsubmit=e=>{e.preventDefault();if($('#kode').value.trim()){proses($('#kode').value);$('#kode').value=''}};
+
+/* ---------- Data dan tab ---------- */
+async function muatData(){
+  data=await server('data');
+  $('#masuk').hidden=true;$('#isi').hidden=false;
+  $('#mbarang').replaceChildren(...Object.entries(data.barang).filter(([,b])=>b.tersedia>0).sort((a,b)=>a[1].nama.localeCompare(b[1].nama))
+    .map(([k,b])=>new Option(`${b.nama} - ${b.lokasi} (tersedia ${b.tersedia})`,k)));
+  tampilSerah();tampilDaftar();tampilBukti();
+}
+async function bukaTab(t){
+  await matikan();tab=t;pilih=null;pesan();
+  ['serah','terima','bukti'].forEach(n=>$('#'+n).hidden=n!==t);
+  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===t));
+  $('#detail').hidden=true;$('#pilihan').hidden=false;
+  $('#alat').hidden=t!=='serah';
+  if(t==='serah')$('#tempatAlat1').append($('#alat'));
+  atas();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>bukaTab(b.dataset.tab));
+
+/* ---------- Serah ---------- */
+const kodeBaru=()=>'PJM-'+[...crypto.getRandomValues(new Uint8Array(4))].map(x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();
+/* Isian serah disimpan di HP (kecuali tanda tangan), supaya tidak hilang bila halaman tertutup */
+function drafBaru(){return{kode:kodeBaru(),isian:{pinjam:hariIni(),rencana:hariIni()},unit:[],manual:{}}}
+try{draf=JSON.parse(ambil('draf'))||drafBaru()}catch(x){draf=drafBaru()}
+const simpanDraf=()=>taruh('draf',JSON.stringify(draf));
+const isiForm=()=>{const f=$('#f');f.reset();Object.entries(draf.isian).forEach(([k,v])=>{if(f.elements[k])f.elements[k].value=v})};
+$('#f').oninput=()=>{draf.isian=Object.fromEntries(new FormData($('#f')));simpanDraf()};
+$('#f').onsubmit=e=>e.preventDefault();
+$('#petugas').value=ambil('petugas');$('#penerima').value=ambil('petugas');
+$('#petugas').oninput=$('#penerima').oninput=e=>taruh('petugas',e.target.value);
+
+const jumlahDi=kb=>draf.unit.filter(u=>data.unit[u]===kb).length+(draf.manual[kb]||0);
+function tambahUnit(u){
+  const kb=data.unit[u],b=data.barang[kb];
+  if(!b)return tanda('Kode tidak dikenal: '+u,'galat');
+  if(draf.unit.includes(u))return tanda(`${u} sudah discan`,'awas');
+  if(data.terpakai[u])return tanda(`${u} ${data.terpakai[u]}`,'galat');
+  if(jumlahDi(kb)>=b.tersedia)return tanda(`Stok ${b.nama} tidak cukup`,'galat');
+  draf.unit.push(u);simpanDraf();tampilSerah();tanda(`✓ ${b.nama} (${u})`,'ok');
+}
+$('#mtambah').onclick=()=>{
+  const kb=$('#mbarang').value,n=Number($('#mjumlah').value),b=data.barang[kb];
+  if(!b||!Number.isInteger(n)||n<1)return pesan('Pilih barang dan isi jumlahnya.','galat');
+  if(jumlahDi(kb)+n>b.tersedia)return tanda(`Stok ${b.nama} tidak cukup (tersedia ${b.tersedia})`,'galat');
+  draf.manual[kb]=(draf.manual[kb]||0)+n;simpanDraf();tampilSerah();tanda(`✓ ${b.nama} × ${n}`,'ok');
+};
+const totalDraf=()=>draf.unit.length+Object.values(draf.manual).reduce((a,n)=>a+n,0);
+function chip(teks,hapus){
+  const c=el('button',teks+' ✕','chip');c.type='button';
+  c.onclick=()=>{if(confirm('Hapus '+teks+' dari daftar?')){hapus();simpanDraf();tampilSerah()}};
+  return c;
+}
+function tampilSerah(){
+  const kunci=[...new Set([...draf.unit.map(u=>data.unit[u]||u),...Object.keys(draf.manual)])];
+  $('#hasil').replaceChildren(...kunci.map(kb=>{
+    const d=el('div','','kartu');d.append(el('b',`${data.barang[kb]?.nama||kb} × ${jumlahDi(kb)}`),el('br'));
+    draf.unit.filter(u=>(data.unit[u]||u)===kb).sort().forEach(u=>d.append(chip(u,()=>draf.unit=draf.unit.filter(x=>x!==u))));
+    if(draf.manual[kb])d.append(chip(`tanpa stiker: ${draf.manual[kb]}`,()=>delete draf.manual[kb]));
+    return d;
+  }));
+  $('#total').textContent=kunci.length?`Total ${totalDraf()} unit, ${kunci.length} jenis`:'Belum ada barang.';
+}
+
+/* Tanda tangan */
+const kanvas=$('#ttd'),pena=kanvas.getContext('2d');
+let gambar=false,adaTtd=false;
+const titik=e=>{const r=kanvas.getBoundingClientRect();return[(e.clientX-r.left)*kanvas.width/r.width,(e.clientY-r.top)*kanvas.height/r.height]};
+kanvas.onpointerdown=e=>{gambar=true;kanvas.setPointerCapture(e.pointerId);pena.lineWidth=3;pena.lineCap='round';pena.strokeStyle='#0f2341';pena.beginPath();pena.moveTo(...titik(e))};
+kanvas.onpointermove=e=>{if(!gambar)return;pena.lineTo(...titik(e));pena.stroke();adaTtd=true};
+kanvas.onpointerup=kanvas.onpointercancel=()=>gambar=false;
+const hapusTtd=()=>{pena.clearRect(0,0,kanvas.width,kanvas.height);adaTtd=false};
+$('#hapusTtd').onclick=hapusTtd;
+
+function kosongkan(){draf=drafBaru();taruh('draf',null);isiForm();hapusTtd();tampilSerah()}
+$('#kosong').onclick=()=>{if(confirm('Kosongkan formulir serah barang?')){kosongkan();pesan()}};
+$('#simpan').onclick=()=>{
+  if(!$('#f').reportValidity())return;
+  const petugas=$('#petugas').value.trim();
+  const kurang=!totalDraf()?'Belum ada barang.':!adaTtd?'Peminjam belum tanda tangan.':!petugas?'Isi nama admin yang menyerahkan.':'';
+  if(kurang)return tanda(kurang,'awas');
+  draf.isian=Object.fromEntries(new FormData($('#f')));simpanDraf();
+  if(!confirm(`Serahkan ${totalDraf()} unit kepada ${draf.isian.peminjam}?`))return;
+  jalankan($('#simpan'),async()=>{
+    pesan('Menyimpan…');await matikan();
+    const jumlah=totalDraf();
+    const h=await server('serah',{...draf.isian,kode:draf.kode,petugas,unit:draf.unit,manual:Object.entries(draf.manual).map(([barang,jumlah])=>({barang,jumlah})),ttd:kanvas.toDataURL('image/png')});
+    const tersimpan=h.baris.reduce((a,b)=>a+b.jumlah,0);
+    kosongkan();await muatData();await bukaTab('bukti');
+    pesan(tersimpan===jumlah?`✓ Tersimpan. ${h.kode}: ${tersimpan} unit dipinjam.`:`${h.kode} sudah tersimpan sebelumnya dengan ${tersimpan} unit, bukan ${jumlah}. Periksa buktinya.`,tersimpan===jumlah?'ok':'awas');
+    $('#daftarBukti').prepend(kartuBukti(h,h));
+  });
+};
+
+/* ---------- Terima ---------- */
+function tampilDaftar(){
+  const q=$('#cari').value.toLowerCase();
+  const cocok=data.aktif.filter(m=>(m.kode+' '+m.peminjam+' '+m.diklat).toLowerCase().includes(q));
+  $('#daftar').replaceChildren(...(cocok.length?cocok.map(m=>{
+    const sisa=m.baris.filter(b=>b.status==='dipinjam'),telat=m.rencana<hariIni();
+    const k=el('div','','kartu'),b=el('button','Terima barang');
+    k.append(el('code',m.kode),el('b',' · '+m.peminjam),el('small',`${m.diklat} · ${m.tempat}`),el('small',`${sisa.reduce((a,x)=>a+x.jumlah,0)} unit belum kembali · batas ${tgl(m.rencana)}`));
+    if(telat){
+      const a=el('a','Ingatkan lewat WhatsApp','wa');
+      a.href=`https://wa.me/${String(m.wa).replace(/\D/g,'').replace(/^0/,'62')}?text=${encodeURIComponent(`Halo ${m.peminjam}, kami dari Unit Diklat (SIDIK). Peminjaman kode ${m.kode} sudah melewati batas pengembalian (${tgl(m.rencana)}). Mohon segera dikembalikan. Terima kasih.`)}`;
+      a.target='_blank';a.rel='noopener';k.append(el('small','Terlambat','telat'),a);
+    }
+    b.onclick=()=>bukaTerima(m);k.append(b);return k;
+  }):[el('p','Tidak ada barang yang sedang dipinjam.')]));
+}
+$('#cari').oninput=tampilDaftar;
+
+/* pilih.unit: {kode: ''|baik|rusak|hilang}; pilih.lain: {idBaris: {baik,rusak,hilang}} */
+function bukaTerima(m){
+  pilih={m,unit:{},lain:{},catatan:{}};
+  $('#penerima').value=ambil('petugas')||$('#penerima').value;
+  $('#pilihan').hidden=true;$('#detail').hidden=false;$('#alat').hidden=false;$('#tempatAlat2').append($('#alat'));pesan();
+  $('#info').replaceChildren(el('code',m.kode),el('b',' · '+m.peminjam),el('small',`${m.unitAsal} · ${m.diklat}`),el('small',`Diserahkan ${m.petugas}, batas ${tgl(m.rencana)}`));
+  tampilTerima();atas();
+}
+function kembaliUnit(u){
+  const b=pilih.m.baris.find(x=>x.status==='dipinjam'&&x.unit.includes(u));
+  if(!b)return tanda(`${u} tidak ada di pinjaman ini`,'galat');
+  if(pilih.unit[u])return tanda(`${u} sudah ditandai`,'awas');
+  pilih.unit[u]='baik';tampilTerima();tanda(`✓ ${b.nama} (${u}) kembali`,'ok');
+}
+function tampilTerima(){
+  $('#barisTerima').replaceChildren(...pilih.m.baris.filter(b=>b.status==='dipinjam').map(b=>{
+    const k=el('div','','kartu'),lain=b.jumlah-b.unit.length;
+    k.append(el('b',`${b.nama} × ${b.jumlah}`));
+    b.unit.forEach(u=>{
+      const d=el('div','','baris'+(pilih.unit[u]?' ada':'')),s=document.createElement('select');
+      [['','Belum kembali'],['baik','Kembali, baik'],['rusak','Kembali, rusak'],['hilang','Hilang']].forEach(([v,t])=>s.append(new Option(t,v)));
+      s.value=pilih.unit[u]||'';s.setAttribute('aria-label','Kondisi '+u);
+      s.onchange=()=>{pilih.unit[u]=s.value;tampilTerima()};
+      d.append(el('code',(pilih.unit[u]?'✓ ':'')+u),s);k.append(d);
+    });
+    if(lain){
+      const v=pilih.lain[b.id]||(pilih.lain[b.id]={baik:0,rusak:0,hilang:0}),g=el('div','','tiga');
+      k.append(el('small',`Tanpa stiker: ${lain} unit`));
+      [['baik','Baik'],['rusak','Rusak'],['hilang','Hilang']].forEach(([f,t])=>{
+        const l=el('label',t),i=document.createElement('input');i.type='number';i.min=0;i.max=lain;i.value=v[f];
+        i.oninput=()=>{v[f]=Number(i.value)||0;catatan.hidden=!perlu()};l.append(i);g.append(l);
+      });
+      k.append(g);
+    }
+    const perlu=()=>b.unit.some(u=>['rusak','hilang'].includes(pilih.unit[u]))||pilih.lain[b.id]?.rusak>0||pilih.lain[b.id]?.hilang>0;
+    const catatan=el('label','Keterangan kerusakan / kehilangan *'),i=document.createElement('input');
+    i.maxLength=500;i.value=pilih.catatan[b.id]||'';i.oninput=()=>pilih.catatan[b.id]=i.value;catatan.append(i);catatan.hidden=!perlu();
+    k.append(catatan);return k;
+  }));
+}
+$('#batalTerima').onclick=()=>bukaTab('terima');
+$('#simpanTerima').onclick=()=>{
+  const penerima=$('#penerima').value.trim();
+  if(!penerima)return tanda('Isi nama admin yang menerima.','awas');
+  const baris=pilih.m.baris.filter(b=>b.status==='dipinjam').map(b=>({id:b.id,rev:b.rev,
+    unit:b.unit.filter(u=>pilih.unit[u]).map(u=>({kode:u,kondisi:pilih.unit[u]})),...(pilih.lain[b.id]||{}),catatan:pilih.catatan[b.id]||''}))
+    .filter(x=>x.unit.length||x.baik||x.rusak||x.hilang);
+  const n=baris.reduce((a,x)=>a+x.unit.length+(x.baik||0)+(x.rusak||0)+(x.hilang||0),0);
+  const sisa=pilih.m.baris.filter(b=>b.status==='dipinjam').reduce((a,b)=>a+b.jumlah,0)-n;
+  if(!n)return tanda('Belum ada barang yang ditandai kembali.','awas');
+  if(!confirm(`Simpan ${n} unit kembali?`+(sisa>0?` ${sisa} unit masih tercatat dipinjam.`:'')))return;
+  jalankan($('#simpanTerima'),async()=>{
+    pesan('Menyimpan…');
+    const kode=pilih.m.kode,h=await server('terima',{kode,penerima,baris});
+    await muatData();await bukaTab('terima');
+    pesan(`✓ ${kode}: ${h.total} unit diterima.`+(h.sisa?` Sisa ${h.sisa} unit.`:' Semua sudah kembali.'),'ok');
+  });
+};
+
+/* ---------- Bukti serah terima ---------- */
+function unduhBukti(r){
+  if(!window.jspdf)return pesan('Pustaka PDF gagal dimuat. Periksa internet.','galat');
+  const doc=new jspdf.jsPDF();
+  doc.setFontSize(8);doc.text('SIDIK - Sistem Informasi Diklat Inventaris Kearsipan | RSUD dr. Mohamad Soewandhie',105,11,{align:'center'});
+  doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text('BUKTI SERAH TERIMA PEMINJAMAN BARANG',105,21,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Kode pinjam: '+r.kode,105,27,{align:'center'});
+  doc.autoTable({startY:33,theme:'plain',styles:{fontSize:10,cellPadding:1},columnStyles:{0:{cellWidth:45}},body:[
+    ['Nama peminjam',r.peminjam],['No. WhatsApp',r.wa],['Unit / Instansi',r.unitAsal],['Program pelatihan',r.diklat],['Lokasi penggunaan',r.tempat],
+    ['Diserahkan',`${tgl(r.diserahkan)} ${String(r.diserahkan).slice(11)} WIB`],['Rencana kembali',tgl(r.rencana)]].map(x=>[x[0],': '+x[1]])});
+  doc.autoTable({startY:doc.lastAutoTable.finalY+4,theme:'grid',styles:{fontSize:9},headStyles:{fillColor:[31,63,122]},
+    head:[['No','Nama barang','Jml','Kode unit']],body:r.baris.map((b,i)=>[i+1,b.nama,b.jumlah,b.unit.join(', ')||'-'])});
+  let y=doc.lastAutoTable.finalY+10;
+  if(y>230){doc.addPage();y=25}
+  doc.text('Barang di atas diterima peminjam dan wajib dikembalikan sesuai jadwal.',14,y);
+  y+=10;doc.text('Peminjam,',50,y,{align:'center'});doc.text('Petugas yang menyerahkan,',155,y,{align:'center'});
+  if(r.ttd)doc.addImage(r.ttd,'PNG',20,y+3,60,24);
+  doc.text(`( ${r.peminjam} )`,50,y+32,{align:'center',maxWidth:70});doc.text(`( ${r.petugas} )`,155,y+32,{align:'center',maxWidth:70});
+  doc.save(`Bukti ${r.kode}.pdf`);
+}
+function kartuBukti(m,lengkap){
+  const k=el('div','','kartu'),b=el('button','Unduh bukti PDF');b.type='button';
+  k.append(el('code',m.kode),el('b',' · '+m.peminjam),el('small',`${m.diklat} · pinjam ${tgl(m.pinjam)}`),b);
+  b.onclick=()=>jalankan(b,async()=>unduhBukti(lengkap||await server('bukti',{kode:m.kode})));
+  return k;
+}
+function tampilBukti(){$('#daftarBukti').replaceChildren(...(data.riwayat.length?data.riwayat.map(m=>kartuBukti(m)):[el('p','Belum ada peminjaman.')]))}
+
+/* ---------- Masuk ---------- */
+$('#masuk').onsubmit=e=>{e.preventDefault();jalankan(e.submitter,async()=>{
+  taruh('url',$('#url').value.trim());pesan('Memeriksa…');
+  token=(await server('masuk',{pin:$('#pin').value})).token;
+  try{sessionStorage.setItem('token',token)}catch(x){}
+  $('#pin').value='';await muatData();await bukaTab('serah');
+})};
+$('#muat').onclick=e=>jalankan(e.target,async()=>{pesan('Memuat…');await muatData();pesan('Data diperbarui.','ok')});
+$('#keluar').onclick=()=>{keluar();pesan()};
+
+try{token=sessionStorage.getItem('token')||''}catch(x){}
+/* Dibuka dari tombol Scan di web admin: sesi ikut terbawa, jadi tidak perlu PIN lagi.
+   Alamat aplikasi sengaja tidak diambil dari tautan, supaya PIN tidak bisa dibelokkan. */
+const bawaan=/^#t=([\w-]{10,80})$/.exec(location.hash);
+if(bawaan){
+  token=bawaan[1];history.replaceState(null,'',location.pathname);
+  try{sessionStorage.setItem('token',token)}catch(x){}
+}
+isiForm();
+if(token&&alamatSah(ambil('url')))jalankan(null,async()=>{await muatData();await bukaTab('serah')});else layarMasuk();
+</script>
+</body>
+</html>
